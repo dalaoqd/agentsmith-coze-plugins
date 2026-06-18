@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: 可转债分析器
+  description: 可转债数据查询、分析、策略推荐。支持转债估值分析、双低策略筛选、强赎预警、转股溢价率计算等专业功能。
+  version: 1.0.0
+  contact:
+    name: AgentSmith Lab
+servers:
+  - url: https://bond-api.agentsmith.dev/v1
+    description: Production server
+
+paths:
+  /analyze:
+    post:
+      summary: 可转债深度分析
+      operationId: analyzeBond
+      tags:
+        - 分析
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+              properties:
+                code:
+                  type: string
+                  description: 可转债代码或名称，如"110044"或"治金转债"
+                market:
+                  type: string
+                  enum: [sh, sz, all]
+                  description: 市场，默认自动检测
+                  default: all
+      responses:
+        '200':
+          description: 分析结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bond_info:
+                    type: object
+                    description: 基本信息
+                    properties:
+                      code: { type: string }
+                      name: { type: string }
+                      market: { type: string }
+                      issuer: { type: string }
+                      rating: { type: string }
+                  pricing:
+                    type: object
+                    description: 价格数据
+                    properties:
+                      current_price: { type: number }
+                      conversion_value: { type: number }
+                      premium_rate: { type: number, description: "转股溢价率%" }
+                      bond_yield: { type: number, description: "到期收益率%" }
+                      pure_bond_value: { type: number, description: "纯债价值" }
+                  risk:
+                    type: object
+                    description: 风险信号
+                    properties:
+                      redemption_days: { type: integer, description: "强赎计数天数" }
+                      redemption_threshold: { type: integer, description: "强赎门槛天数" }
+                      is_redemption_risk: { type: boolean }
+                      put_offer_date: { type: string }
+                      maturity_date: { type: string }
+                  strategy:
+                    type: object
+                    description: 策略建议
+                    properties:
+                      recommendation: { type: string, enum: [买入, 持有, 卖出, 观望] }
+                      confidence: { type: number, description: "置信度 0-100" }
+                      reasoning: { type: string }
+
+  /screening:
+    post:
+      summary: 可转债条件筛选
+      operationId: screenBonds
+      tags:
+        - 筛选
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_premium:
+                  type: number
+                  description: "最大转股溢价率(%)"
+                  default: 30
+                min_yield:
+                  type: number
+                  description: "最小到期收益率(%)"
+                price_range:
+                  type: object
+                  properties:
+                    min: { type: number, default: 90 }
+                    max: { type: number, default: 130 }
+                rating:
+                  type: array
+                  items: { type: string, enum: [AAA, AA+, AA, AA-, A+, A] }
+                  description: 信用评级筛选
+                sort_by:
+                  type: string
+                  enum: [premium_rate, price, yield, dblow_score]
+                  default: dblow_score
+                limit:
+                  type: integer
+                  default: 20
+      responses:
+        '200':
+          description: 筛选结果列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  bonds:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        price: { type: number }
+                        premium_rate: { type: number }
+                        dblow_score: { type: number, description: "双低评分" }
+                        rating: { type: string }
+                        recommendation: { type: string }
+
+  /strategy:
+    post:
+      summary: 投资策略推荐
+      operationId: getStrategy
+      tags:
+        - 策略
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  type: string
+                  enum: [dblow, high_premium_low_price, small_size, rally_assume, grid]
+                  description: 策略类型
+                params:
+                  type: object
+                  description: 策略参数
+      responses:
+        '200':
+          description: 策略推荐
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  strategy_name: { type: string }
+                  description: { type: string }
+                  bonds: { type: array }
+                  risk_level: { type: string, enum: [低, 中低, 中, 中高, 高] }
+                  expected_return: { type: string }

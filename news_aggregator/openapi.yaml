@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: 金融资讯聚合器
+  description: 实时聚合国内外金融财经资讯。覆盖A股、港股、美股、期货、外汇、宏观经济等领域的新闻快讯、深度分析和市场报告。
+  version: 1.0.0
+  contact:
+    name: AgentSmith Lab
+servers:
+  - url: https://news-api.agentsmith.dev/v1
+    description: Production server
+
+paths:
+  /news/latest:
+    get:
+      summary: 最新金融资讯
+      operationId: getLatestNews
+      tags:
+        - 资讯
+      parameters:
+        - name: categories
+          in: query
+          schema:
+            type: string
+            description: 分类，逗号分隔，如"stock,bond,fund,forex"
+          example: stock,bond
+        - name: count
+          in: query
+          schema:
+            type: integer
+            default: 10
+            maximum: 50
+        - name: language
+          in: query
+          schema:
+            type: string
+            enum: [zh, en]
+            default: zh
+      responses:
+        '200':
+          description: 资讯列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NewsItem'
+
+  /news/search:
+    post:
+      summary: 搜索金融资讯
+      operationId: searchNews
+      tags:
+        - 搜索
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - keyword
+              properties:
+                keyword:
+                  type: string
+                  description: 搜索关键词
+                date_from:
+                  type: string
+                  format: date
+                  description: 起始日期
+                date_to:
+                  type: string
+                  format: date
+                source:
+                  type: array
+                  items: { type: string }
+                  description: 来源筛选
+                sort:
+                  type: string
+                  enum: [relevance, date, popularity]
+                  default: relevance
+      responses:
+        '200':
+          description: 搜索结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NewsItem'
+
+  /news/market-summary:
+    get:
+      summary: 市场行情摘要
+      operationId: getMarketSummary
+      tags:
+        - 行情
+      parameters:
+        - name: market
+          in: query
+          schema:
+            type: string
+            enum: [a-share, hk, us, global]
+            default: a-share
+          description: 市场
+      responses:
+        '200':
+          description: 行情摘要
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  market: { type: string }
+                  date: { type: string, format: date }
+                  indices:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        code: { type: string }
+                        price: { type: number }
+                        change_pct: { type: number }
+                  highlights:
+                    type: array
+                    items: { type: string }
+                  hot_sectors:
+                    type: array
+                    items: { type: string }
+
+  /news/summarize:
+    post:
+      summary: AI资讯摘要
+      operationId: summarizeNews
+      tags:
+        - 摘要
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                url: { type: string, description: "文章URL" }
+                text: { type: string, description: "文章正文" }
+                max_length: { type: integer, default: 300 }
+              oneOf:
+                - required: [url]
+                - required: [text]
+      responses:
+        '200':
+          description: 摘要结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string }
+                  summary: { type: string }
+                  key_points: { type: array, items: { type: string } }
+                  sentiment: { type: string, enum: [positive, neutral, negative] }
+
+components:
+  schemas:
+    NewsItem:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        source: { type: string }
+        url: { type: string }
+        category: { type: string }
+        published_at: { type: string, format: date-time }
+        sentiment: { type: string, enum: [positive, neutral, negative] }
+        tags: { type: array, items: { type: string } }

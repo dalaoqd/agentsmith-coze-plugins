@@ -1,0 +1,233 @@
+openapi: 3.0.3
+info:
+  title: 代码审查助手
+  description: AI驱动的代码审查工具。支持Python/JS/TS/Java/Go/Rust等主流语言，提供代码质量分析、安全漏洞检测、性能优化建议、最佳实践推荐。
+  version: 1.0.0
+  contact:
+    name: AgentSmith Lab
+servers:
+  - url: https://code-review.agentsmith.dev/v1
+    description: Production server
+
+paths:
+  /review/analyze:
+    post:
+      summary: 代码分析审查
+      operationId: analyzeCode
+      tags:
+        - 审查
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - language
+              properties:
+                code:
+                  type: string
+                  description: 待审查的源代码
+                language:
+                  type: string
+                  description: 编程语言
+                  enum: [python, javascript, typescript, java, go, rust, cpp, csharp, solidity, sql, bash, ruby, php, swift, kotlin]
+                review_depth:
+                  type: string
+                  enum: [quick, standard, deep]
+                  description: 审查深度，默认standard
+                  default: standard
+                focus_areas:
+                  type: array
+                  items:
+                    type: string
+                    enum: [security, performance, style, bugs, best_practices, complexity, test_coverage]
+                  description: 重点关注领域
+      responses:
+        '200':
+          description: 审查报告
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReport'
+
+  /review/security:
+    post:
+      summary: 安全漏洞扫描
+      operationId: securityScan
+      tags:
+        - 安全
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - language
+              properties:
+                code: { type: string }
+                language: { type: string }
+                scan_level:
+                  type: string
+                  enum: [critical_only, standard, comprehensive]
+                  default: standard
+      responses:
+        '200':
+          description: 安全扫描报告
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  overall_risk:
+                    type: string
+                    enum: [low, medium, high, critical]
+                  vulnerability_count: { type: integer }
+                  vulnerabilities:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        type: { type: string }
+                        severity: { type: string, enum: [critical, high, medium, low] }
+                        cwe_id: { type: string }
+                        location:
+                          type: object
+                          properties:
+                            line: { type: integer }
+                            column: { type: integer }
+                            code_snippet: { type: string }
+                        description: { type: string }
+                        remediation: { type: string }
+
+  /review/optimize:
+    post:
+      summary: 代码优化建议
+      operationId: optimizeCode
+      tags:
+        - 优化
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+                - language
+              properties:
+                code: { type: string }
+                language: { type: string }
+                target:
+                  type: string
+                  enum: [performance, readability, memory, all]
+                  default: all
+      responses:
+        '200':
+          description: 优化建议
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  original_metrics:
+                    type: object
+                    properties:
+                      lines: { type: integer }
+                      complexity: { type: integer }
+                  suggestions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type: { type: string, enum: [performance, readability, memory, concurrency] }
+                        title: { type: string }
+                        original: { type: string }
+                        optimized: { type: string }
+                        improvement: { type: string, description: "预期提升" }
+                        priority: { type: string, enum: [high, medium, low] }
+
+  /review/batch-review:
+    post:
+      summary: 批量代码审查
+      operationId: batchReview
+      tags:
+        - 批量
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - path
+                      - code
+                      - language
+                    properties:
+                      path: { type: string }
+                      code: { type: string }
+                      language: { type: string }
+                branch:
+                  type: string
+                  description: "Git分支信息"
+      responses:
+        '200':
+          description: 批量审查结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_files: { type: integer }
+                  total_issues: { type: integer }
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        path: { type: string }
+                        issues_count: { type: integer }
+                        score: { type: integer }
+                        report:
+                          $ref: '#/components/schemas/ReviewReport'
+
+components:
+  schemas:
+    ReviewReport:
+      type: object
+      properties:
+        overall_score:
+          type: integer
+          description: "总分 0-100"
+          minimum: 0
+          maximum: 100
+        summary: { type: string }
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              severity: { type: string, enum: [critical, major, minor, info] }
+              category: { type: string }
+              line: { type: integer }
+              message: { type: string }
+              suggestion: { type: string }
+        strengths: { type: array, items: { type: string } }
+        improvements: { type: array, items: { type: string } }
+        complexity:
+          type: object
+          properties:
+            cyclomatic: { type: number }
+            cognitive: { type: number }
+            estimated_hours: { type: number }

@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: AI主题图标生成器
+  description: 根据主题描述生成高质量彩色图标。支持产品Logo、App图标、功能图标、装饰图标等多种风格。内置200+设计模板，可自定义颜色、形状、尺寸。
+  version: 1.0.0
+  contact:
+    name: AgentSmith Lab
+servers:
+  - url: https://icon-api.agentsmith.dev/v1
+    description: Production server
+
+paths:
+  /icon/generate:
+    post:
+      summary: 生成主题图标
+      operationId: generateIcon
+      tags:
+        - 图标
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - theme
+                - text
+              properties:
+                theme:
+                  type: string
+                  description: 图标主题描述，如"金融、太阳能、AI机器人、美食"
+                  maxLength: 100
+                text:
+                  type: string
+                  description: 图标上显示的字母/文字（1-3字符）
+                  maxLength: 3
+                style:
+                  type: string
+                  enum: [modern, minimal, gradient, flat, glassmorphism]
+                  description: 设计风格，默认modern
+                  default: modern
+                shape:
+                  type: string
+                  enum: [circle, rounded_square, square, hexagon]
+                  default: rounded_square
+                bg_color:
+                  type: string
+                  description: "背景色 hex，如 #1a1a2e"
+                accent_color:
+                  type: string
+                  description: "强调色 hex"
+                size:
+                  type: integer
+                  description: 图标尺寸（像素），支持128-1024
+                  default: 256
+                  minimum: 128
+                  maximum: 1024
+      responses:
+        '200':
+          description: 图标生成结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  url: { type: string, description: "图标下载URL" }
+                  preview_url: { type: string }
+                  format: { type: string, enum: [png, svg] }
+                  size: { type: integer }
+                  colors:
+                    type: object
+                    properties:
+                      background: { type: string }
+                      accent: { type: string }
+                      text: { type: string }
+
+  /icon/templates:
+    get:
+      summary: 获取图标模板列表
+      operationId: listTemplates
+      tags:
+        - 模板
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [tech, finance, health, education, food, travel, music, social, business]
+          description: 模板分类
+      responses:
+        '200':
+          description: 模板列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  templates:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        preview: { type: string }
+                        tags: { type: array, items: { type: string } }
+
+  /icon/customize:
+    post:
+      summary: 基于模板个性化定制
+      operationId: customizeIcon
+      tags:
+        - 定制
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - template_id
+                - text
+              properties:
+                template_id: { type: string }
+                text: { type: string }
+                custom_colors:
+                  type: object
+                  properties:
+                    bg: { type: string }
+                    accent: { type: string }
+                overlays:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type: { type: string, enum: [badge, border, glow, shadow] }
+                      color: { type: string }
+      responses:
+        '200':
+          description: 定制结果
